@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#195f4b">
+  <meta name="description" content="轻量级本地商品查价工具，支持名称、条码和手机摄像头查询。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="小店查价">
+  <meta name="format-detection" content="telephone=no">
+  <title>商品查价</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="返回查价首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v8.4"/></svg>
+        </span>
+        <span><strong>商品查价</strong><small>本地版</small></span>
+      </a>
+      <div class="top-actions">
+        <button class="button button-secondary" id="installButton" type="button" title="安装到手机">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 18v2h14v-2"/></svg>
+          安装到手机
+        </button>
+        <button class="button button-quiet" id="manageButton" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          商品管理
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="pageTitle">
+        <div class="hero-copy">
+          <p class="eyebrow">快速 · 离线 · 不上传数据</p>
+          <h1 id="pageTitle">输入名称，或扫一扫条形码</h1>
+          <p>价格和商品资料保存在当前设备中。适合小商店日常查价。</p>
+        </div>
+
+        <form class="search-card" id="searchForm" autocomplete="off">
+          <label for="searchInput">商品名称或条码</label>
+          <div class="search-row">
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+              <input id="searchInput" name="query" inputmode="search" placeholder="例如：矿泉水 / 6901234567892" autofocus>
+              <button class="clear-button" id="clearSearchButton" type="button" aria-label="清空输入" hidden>×</button>
+            </div>
+            <button class="button button-primary search-button" type="submit">查询价格</button>
+          </div>
+          <div class="scan-actions">
+            <label class="button button-scan photo-picker" id="liveScanButton">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+              <span id="liveScanText">摄像头扫码</span>
+              <input id="liveScanInput" class="photo-picker-input" type="file" accept="image/*" capture="environment" aria-label="打开相机扫描条形码">
+            </label>
+            <label class="button button-photo photo-picker">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.3-2h7.4l1.3 2h3v11.5H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              <span>拍照识别</span>
+              <input id="photoInput" class="photo-picker-input" type="file" accept="image/*" capture="environment" aria-label="拍照识别条形码">
+            </label>
+          </div>
+          <p class="privacy-note"><span aria-hidden="true">●</span> 扫码画面仅在本机处理，不会上传</p>
+        </form>
+      </section>
+
+      <section class="result-region" aria-live="polite" aria-atomic="true">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg viewBox="0 0 120 90"><path d="M27 18h55l15 16v42H27z"/><path d="M82 18v17h15M40 50h44M40 61h31"/><circle cx="27" cy="67" r="14"/><path d="m17 67 7 7 14-17"/></svg>
+          </div>
+          <h2>等待查询</h2>
+          <p>输入商品名称或扫描包装上的条形码</p>
+        </div>
+
+        <article class="price-card" id="priceCard" hidden>
+          <div class="result-status"><span></span> 已找到商品</div>
+          <div class="price-card-grid">
+            <div>
+              <p class="result-label">商品名称</p>
+              <h2 id="resultName">—</h2>
+              <dl class="product-meta">
+                <div><dt>条码</dt><dd id="resultBarcode">—</dd></div>
+                <div><dt>单位</dt><dd id="resultUnit">—</dd></div>
+              </dl>
+            </div>
+            <div class="price-block">
+              <p>当前售价</p>
+              <div><span>¥</span><strong id="resultPrice">0.00</strong></div>
+            </div>
+          </div>
+        </article>
+
+        <div class="not-found-card" id="notFoundCard" hidden>
+          <div class="not-found-icon" aria-hidden="true">?</div>
+          <div><h2>没有找到这个商品</h2><p id="notFoundText">请检查输入，或将它添加到商品表。</p></div>
+          <button class="button button-primary" id="addMissingButton" type="button">添加商品</button>
+        </div>
+
+        <section class="matches" id="matchesSection" hidden>
+          <div class="section-heading"><h2>匹配商品</h2><span id="matchesCount"></span></div>
+          <div class="match-list" id="matchList"></div>
+        </section>
+      </section>
+
+      <section class="quick-guide">
+        <div class="section-heading"><h2>三种查价方式</h2></div>
+        <div class="guide-grid">
+          <article><span>1</span><div><h3>输入名称</h3><p>支持商品名中的任意关键词。</p></div></article>
+          <article><span>2</span><div><h3>输入条码</h3><p>输入包装条形码下方的数字。</p></div></article>
+          <article><span>3</span><div><h3>手机扫码</h3><p>对准条形码，或拍照后识别。</p></div></article>
+        </div>
+      </section>
+    </main>
+
+    <footer><span id="productSummary">共 0 件商品</span><span>所有数据仅保存在当前浏览器</span></footer>
+  </div>
+
+  <dialog class="modal manage-modal" id="manageDialog">
+    <div class="modal-header">
+      <div><p class="eyebrow">商品资料</p><h2>商品管理</h2></div>
+      <button class="icon-button" data-close-dialog="manageDialog" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="manage-toolbar">
+      <label class="button button-scan photo-picker">
+        扫码录入商品
+        <input id="productScanInput" class="photo-picker-input" type="file" accept="image/*" capture="environment" aria-label="扫码录入商品">
+      </label>
+      <button class="button button-primary" id="addProductButton" type="button">＋ 添加商品</button>
+      <label class="button button-secondary" for="csvInput">导入 CSV</label>
+      <input id="csvInput" class="visually-hidden" type="file" accept=".csv,text/csv">
+      <button class="button button-secondary" id="exportXlsxButton" type="button">导出 Excel</button>
+      <button class="button button-secondary" id="exportCsvButton" type="button">导出 CSV</button>
+      <button class="button button-danger-quiet" id="restoreSampleButton" type="button">恢复示例</button>
+    </div>
+    <div class="manage-tip">扫码后填写名称、售价和单位即可保存。可导出真正的 Excel 文件；CSV 仍可用于批量导入和备份。</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>条码</th><th>商品名称</th><th>售价</th><th>单位</th><th><span class="visually-hidden">操作</span></th></tr></thead>
+        <tbody id="productTableBody"></tbody>
+      </table>
+    </div>
+    <div class="mobile-product-list" id="mobileProductList"></div>
+  </dialog>
+
+  <dialog class="modal form-modal" id="productDialog">
+    <form id="productForm" method="dialog" novalidate>
+      <div class="modal-header">
+        <div><p class="eyebrow">商品资料</p><h2 id="productDialogTitle">添加商品</h2></div>
+        <button class="icon-button" data-close-dialog="productDialog" type="button" aria-label="关闭">×</button>
+      </div>
+      <input id="productOriginalBarcode" type="hidden">
+      <label>商品条码<input id="productBarcode" inputmode="numeric" placeholder="包装上条形码下方的数字" required></label>
+      <label>商品名称<input id="productName" placeholder="例如：农夫山泉 550ml" required></label>
+      <div class="form-row">
+        <label>售价（元，上下按钮每次调 0.5）<input id="productPrice" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0.00" required></label>
+        <label>单位<select id="productUnit">
+          <option value="件">件</option>
+          <option value="提">提</option>
+          <option value="瓶">瓶</option>
+          <option value="袋">袋</option>
+          <option value="包">包</option>
+          <option value="盒">盒</option>
+          <option value="箱">箱</option>
+        </select></label>
+      </div>
+      <p class="form-error" id="productFormError" role="alert"></p>
+      <div class="modal-actions"><button class="button button-secondary" data-close-dialog="productDialog" type="button">取消</button><button class="button button-primary" type="submit">保存商品</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal scan-modal" id="scanDialog">
+    <div class="scanner-shell">
+      <div class="scanner-header">
+        <div><p class="eyebrow">摄像头扫码</p><h2>将条形码放入框内</h2></div>
+        <button class="icon-button icon-button-light" id="closeScannerButton" type="button" aria-label="关闭扫码">×</button>
+      </div>
+      <div class="video-stage">
+        <video id="scanVideo" muted playsinline></video>
+        <canvas id="scanCanvas" hidden></canvas>
+        <div class="scan-frame"><i></i><i></i><i></i><i></i><span></span></div>
+        <div class="scanner-placeholder" id="scannerPlaceholder"><div class="spinner"></div><p>正在启动摄像头…</p></div>
+      </div>
+      <div class="scanner-footer">
+        <p id="scannerMessage">请保持手机稳定，条形码横向放置</p>
+        <label class="button button-light photo-picker">
+          <span>改用拍照识别</span>
+          <input id="scannerPhotoInput" class="photo-picker-input" type="file" accept="image/*" capture="environment" aria-label="改用拍照识别条形码">
+        </label>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal install-modal" id="installDialog">
+    <div class="modal-header">
+      <div><p class="eyebrow">离线使用</p><h2>安装到 iPhone 主屏幕</h2></div>
+      <button class="icon-button" data-close-dialog="installDialog" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="install-content">
+      <ol>
+        <li>请使用 <strong>Safari</strong> 打开当前 HTTPS 页面。</li>
+        <li>点击 Safari 工具栏中的“分享”按钮 <span class="share-symbol" aria-label="分享图标">□↑</span>。</li>
+        <li>向下找到并点击“添加到主屏幕”。</li>
+        <li>点击右上角“添加”，以后直接从主屏幕启动。</li>
+      </ol>
+      <p>首次打开需要网络；安装并打开一次后，可在没有网络时继续查价和维护商品。</p>
+      <div class="modal-actions"><button class="button button-primary" data-close-dialog="installDialog" type="button">知道了</button></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="scanner.js?v=7"></script>
+  <script src="xlsx-export.js?v=7"></script>
+  <script src="app.js?v=7"></script>
+</body>
+</html>
